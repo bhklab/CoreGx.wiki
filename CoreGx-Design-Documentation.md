@@ -18,4 +18,14 @@ The assay index table was introduced to allow aggregation operations over `rowKe
 
 To resolve this issue, two additional pieces of structural metadata have been added to the `.intern` slot. The `assayIndex` is a table which maps from `rowKey` and `colKey` combinations to an integer key for each assay table. The `assayKeys` are a list of `rowIDs` and `colIDs` which are required to uniquely identify a measurement in an assay. The `assayKeys` are used to define an integer assay key column in each assay `data.table`. This prevents unnecessary repetition of character metadata columns inside the `assays` of a `TRE` and acts as a form of compression vs storing the data in a single, long-format `data.table`. Initial tests indicate about a 50% reduction in object size vs the long-format `data.table`, which will increase with the number of `rowData` and `colData` columns, but decrease slightly with the number of `assays` in a `TRE`.
 
-Summaries inside of a specific assay can be stored by repeating the value of the associated `assayKey` in the corresponding column of the `assayIndex`. This ensures that the data which has been aggregated over can still be retrieved while also allowing storage of summaries over some subset of `rowKey` and `colKey` values. For now, the `assayIndex` will contain a column for each `assay` in the `TRE`, even if the assays is "parallel" to other assays (i.e., keyed by the same columns). While this does slightly increase the size of the object due to storing repeated information, it greatly simplifies the logic required for subsets, as well as for assigning new assays or computing summaries over an existing assay. The cost of this is on the order of 10s of MB per additional assay (assuming ~3 million rows per assay).
+Summaries inside of a specific assay can be stored by repeating the value of the associated `assayKey` in the corresponding column of the `assayIndex`. This ensures that the data which has been aggregated over can still be retrieved while also allowing storage of summaries over some subset of `rowKey` and `colKey` values. For now, the `assayIndex` will contain a column for each `assay` in the `TRE`, even if the assays is "parallel" to other assays (i.e., keyed by the same columns). While this does slightly increase the size of the object due to storing repeated information, it greatly simplifies the logic required for subsets, as well as for assigning new assays or computing summaries over an existing assay. The cost of this is on the order of 3.3 MB per million assay rows per assay.
+
+#### Subset Algorithms
+
+Introduction of the assay index to a `TRE` has implications for the way subset operations will work. This section will define the requisite operations to subset along different `TRE` dimensions.
+
+##### `rowData`/`colData`
+
+Subsetting by one of the table-like dimensions
+
+##### `assays`
