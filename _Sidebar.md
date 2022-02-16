@@ -1,0 +1,1 @@
+# `TreatmentResponseExperiment` Design
