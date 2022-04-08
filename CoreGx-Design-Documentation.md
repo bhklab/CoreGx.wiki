@@ -46,6 +46,12 @@ method applies the appropriate sort before the final return statement. If your f
 of other CoreGx accessors, also make sure to add code for the `raw=TRUE` secret argument to ensure wasteful
 sorting can be avoided.
 
+SECRET EARLY RETURN CODE: (Note: the same idiom could be used for arbitrary secret arguments)
+```r
+if (any(...names() == "raw") && isTRUE(...elt(which(...names() == "raw"))))
+        return(<something>)
+```
+
 #### Re-index Algorithm
 
 
