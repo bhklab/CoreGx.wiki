@@ -41,7 +41,8 @@ The default ordering in various conditions is outlined below:
 
 Potential issues: sorting is a (relatively) expensive operation. While `data.table` uses radix sort and is very efficient it has the potential to slow down accessors. To avoid these sorts, you can use the secret
 argument `raw=TRUE`, which can be passed to the `rowData`, `colData`, `assay` and `assays` accessor methods
-to short circuit and return the result of `@<slotName>`.
+to short circuit and return the result of `@<slotName>`. If you do this, make sure you honour that your
+method applies the appropriate sort before the final return statement. If you 
 
 #### Subset Algorithms
 
