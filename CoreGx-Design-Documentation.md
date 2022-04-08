@@ -31,11 +31,17 @@ The default ordering in various conditions is outlined below:
 | rowData | internal  | rowKey         |
 | colData | internal  | colKey         |
 | assays  | internal  | assayKey       |
-| rowData | accessed  | rowIDs         |
+| rowData | accessed; withDimnames=TRUE | rowIDs |
+| rowData | accessed; withDimnames=FALSE | rowKey |
 | colData | accessed  | colIDs         |
-| assays  | accessed  | rowIDs, colIDs |
+| assays  | accessed; withDimnames=TRUE  | rowIDs, colIDs |
+| assays  | accessed; withDimnames=FALSE | rowKey, colKey |
+| assays  | accessed; withDimnames=FALSE & key=FALSE | assayKey |
 | assayIndex | always | assayKeys      |
 
+Potential issues: sorting is a (relatively) expensive operation. While `data.table` uses radix sort and is very efficient it has the potential to slow down accessors. To avoid these sorts, you can use the secret
+argument `raw=TRUE`, which can be passed to the `rowData`, `colData`, `assay` and `assays` accessor methods
+to short circuit and return the result of `@<slotName>`.
 
 #### Subset Algorithms
 
