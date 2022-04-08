@@ -20,7 +20,7 @@ To resolve this issue, two additional pieces of structural metadata have been ad
 
 Summaries inside of a specific assay can be stored by repeating the value of the associated `assayKey` in the corresponding column of the `assayIndex`. This ensures that the data which has been aggregated over can still be retrieved while also allowing storage of summaries over some subset of `rowKey` and `colKey` values. For now, the `assayIndex` will contain a column for each `assay` in the `TRE`, even if the assays is "parallel" to other assays (i.e., keyed by the same columns). While this does slightly increase the size of the object due to storing repeated information, it greatly simplifies the logic required for subsets, as well as for assigning new assays or computing summaries over an existing assay. The cost of this is on the order of 3.3 MB per million assay rows per assay.
 
-#### Data Ordering
+#### Maintaining Order
 
 To prevent the `assayIndex` from becoming convoluted, we have implemented the `reindex` method. This method takes in a `TRE` object and updates the `rowKey`, `colKey` and `assayKeys` such that they are the smallest possible set of consecutive integers. To maintain referential integrity, these keys need to be updated both in the `assayIndex` as well as in each slot of the object. To make comparison of objects after reindexing simple, a default ordering needs to be implemented for each of the internal slots such that reordering the assayIndex `data.table` will not result in different results from the `TRE` accessor methods.
 
@@ -42,7 +42,13 @@ The default ordering in various conditions is outlined below:
 Potential issues: sorting is a (relatively) expensive operation. While `data.table` uses radix sort and is very efficient it has the potential to slow down accessors. To avoid these sorts, you can use the secret
 argument `raw=TRUE`, which can be passed to the `rowData`, `colData`, `assay` and `assays` accessor methods
 to short circuit and return the result of `@<slotName>`. If you do this, make sure you honour that your
-method applies the appropriate sort before the final return statement. If you 
+method applies the appropriate sort before the final return statement. If your function may be used inside
+of other CoreGx accessors, also make sure to add code for the `raw=TRUE` secret argument to ensure wasteful
+sorting can be avoided.
+
+#### Re-index Algorithm
+
+
 
 #### Subset Algorithms
 
