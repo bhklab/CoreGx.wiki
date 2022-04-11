@@ -28,7 +28,7 @@ To prevent the `assayIndex` from becoming convoluted, we have implemented the `r
 
 The default ordering in various conditions is outlined below:
 
-| Slot    | Condition | Keys           |
+| Slot    | Condition | Order          |
 | ------- | --------  | -------------- |
 | rowData | internal  | rowKey         |
 | colData | internal  | colKey         |
