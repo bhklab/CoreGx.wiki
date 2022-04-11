@@ -41,7 +41,7 @@ The default ordering in various conditions is outlined below:
 | assays  | accessed; withDimnames=FALSE & key=FALSE | assayKey |
 | assayIndex | always | assayKeys      |
 
-Note: work is currently underway to make sure that the keys are always ordered, preventing the need for sorting. Returns from `TRE` `accessor` methods will not be keyed by default to ensure working with a `TRE` is as fast as possible.
+Note: work is currently underway to make sure that the keys are always ordered, preventing the need for sorting. Returns from `TRE` `accessor` methods will not be keyed by default to ensure working with a `TRE` is as fast as possible. This should resolve the issues outlined below. **Question**: if they tables are always ordered, setting keys should have negligible cost?
 
 Potential issues: sorting is a (relatively) expensive operation. While `data.table` uses radix sort and is very efficient it has the potential to slow down accessors. To avoid these sorts, you can use the secret
 argument `raw=TRUE`, which can be passed to the `rowData`, `colData`, `assay` and `assays` accessor methods
@@ -50,11 +50,18 @@ method applies the appropriate sort before the final return statement. If your f
 of other CoreGx accessors, also make sure to add code for the `raw=TRUE` secret argument to ensure wasteful
 sorting can be avoided.
 
-SECRET EARLY RETURN CODE: (Note: the same idiom could be used for arbitrary secret arguments)
+IMPLEMENTING SECRET [BOOLEAN] ARGUMENTS: (replace angle brackets with actual code!)
 ```r
-if (any(...names() == "raw") && isTRUE(...elt(which(...names() == "raw"))))
-        return(<something>)
+if (any(...names() == "<secret_arg>") && isTRUE(...elt(which(...names() == "<secret_arg>"))))
+        <do something>
 ```
+
+##### Column orders
+
+To make comparisons between `TRE`s simpler, we will enforce a default column ordering. For each slot in a `TRE`:
+- key columns will come before identifier columns which will come before metadata columns
+- with each class of columns, row keys/identifiers will come before column keys/identifiers
+- metadata columns will be last, and sorted lexographically; this will ensure that the same `TRE` object is created even if the associated `DataMapper` has the slot maps specified in different orders
 
 #### Re-index Algorithm
 
