@@ -1,5 +1,7 @@
 ## TreatmentResponseExperiment
 
+Note: Since a `TreatmentResponseExperiment` is currently just a wrapper around the `LongTable` class, all of this documentation applies to both objects!
+
 ### Object Design
 
 TODO::
@@ -18,7 +20,7 @@ The assay index table was introduced to allow aggregation operations over `rowKe
 
 To resolve this issue, two additional pieces of structural metadata have been added to the `.intern` slot. The `assayIndex` is a table which maps from `rowKey` and `colKey` combinations to an integer key for each assay table. The `assayKeys` are a list of `rowIDs` and `colIDs` which are required to uniquely identify a measurement in an assay. The `assayKeys` are used to define an integer assay key column in each assay `data.table`. This prevents unnecessary repetition of character metadata columns inside the `assays` of a `TRE` and acts as a form of compression vs storing the data in a single, long-format `data.table`. Initial tests indicate about a 50% reduction in object size vs the long-format `data.table`, which will increase with the number of `rowData` and `colData` columns, but decrease slightly with the number of `assays` in a `TRE`.
 
-Summaries inside of a specific assay can be stored by repeating the value of the associated `assayKey` in the corresponding column of the `assayIndex`. This ensures that the data which has been aggregated over can still be retrieved while also allowing storage of summaries over some subset of `rowKey` and `colKey` values. For now, the `assayIndex` will contain a column for each `assay` in the `TRE`, even if the assays is "parallel" to other assays (i.e., keyed by the same columns). While this does slightly increase the size of the object due to storing repeated information, it greatly simplifies the logic required for subsets, as well as for assigning new assays or computing summaries over an existing assay. The cost of this is on the order of 3.3 MB per million assay rows per assay.
+Summaries inside of a specific assay can be stored by repeating the value of the associated `assayKey` in the corresponding column of the `assayIndex`. This ensures that the data which has been aggregated over can still be retrieved while also allowing storage of summaries over some subset of `rowKey` and `colKey` values. For now, the `assayIndex` will contain a column for each `assay` in the `TRE`, even if the assays is "parallel" to other assays (i.e., keyed by the same columns). While this does slightly increase the size of the object due to storing repeated information, it greatly simplifies the logic required for subsets, as well as for assigning new assays or computing summaries over an existing assay. The cost of this is on the order of 3.3 MB per million assay rows per assay, which we currently feel is justified via to simply the `TRE` logic.
 
 #### Maintaining Order
 
@@ -39,6 +41,8 @@ The default ordering in various conditions is outlined below:
 | assays  | accessed; withDimnames=FALSE & key=FALSE | assayKey |
 | assayIndex | always | assayKeys      |
 
+Note: work is currently underway to make sure that the keys are always ordered, preventing the need for sorting. Returns from `TRE` `accessor` methods will not be keyed by default to ensure working with a `TRE` is as fast as possible.
+
 Potential issues: sorting is a (relatively) expensive operation. While `data.table` uses radix sort and is very efficient it has the potential to slow down accessors. To avoid these sorts, you can use the secret
 argument `raw=TRUE`, which can be passed to the `rowData`, `colData`, `assay` and `assays` accessor methods
 to short circuit and return the result of `@<slotName>`. If you do this, make sure you honour that your
@@ -54,7 +58,12 @@ if (any(...names() == "raw") && isTRUE(...elt(which(...names() == "raw"))))
 
 #### Re-index Algorithm
 
-
+1. Sort `rowData` and `colData` by their associated id columns and update their keys in a new column prepended with ".".
+2. Join with index on old `rowKey` and `colKey` and update by reference to the new keys, if the keys have changed.
+3. Delete the `.rowKey`, `.colKey` from `rowData` and `colData`, respectively.
+4. Sort `assayIndex` by `rowKey` and `colKey` (and therefore also by `rowIDs` and `colIDs`) and update `assayKey` into new columns prepended with ".".
+5. Check with `assayKey`s have changed and join with the `assayIndex` to update the key in each `assay` by reference.
+6. Delete the `.assayKey` columns from `assayIndex`.
 
 #### Subset Algorithms
 
