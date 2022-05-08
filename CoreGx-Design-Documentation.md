@@ -61,7 +61,8 @@ if (any(...names() == "<secret_arg>") && isTRUE(...elt(which(...names() == "<sec
 To make comparisons between `TRE`s simpler, we will enforce a default column ordering. For each slot in a `TRE`:
 - key columns will come before identifier columns which will come before metadata columns
 - with each class of columns, row keys/identifiers will come before column keys/identifiers
-- metadata columns will be last, and sorted lexographically; this will ensure that the same `TRE` object is created even if the associated `DataMapper` has the slot maps specified in different orders
+- metadata columns will be next, and sorted lexicographically within their respective dimension; this will ensure that the same `TRE` object is created even if the associated `DataMapper` has the slot maps specified in different orders
+- assay columns will remain in the order they were specified in the `assayIDs` in the constructor
 
 #### Re-index Algorithm
 
