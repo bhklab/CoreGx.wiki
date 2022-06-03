@@ -10,9 +10,9 @@ TODO::
 
 A `TreatmentResponseExperiment` (`TRE`) has list-like and table-like behaviors. For table-like behaviors, rows are defined by one or more key columns which uniquely identify each row of the `data.table` in the `rowData` slot. These columns are referred to as the `rowIDs` and are concatenated together with the ':' character to make pseudo-`rownames`. The same is true for the `colData` table, with associated `colIDs` and pseudo-`colnames`.
 
-Use of such pseudo-`dimnames` allows a `TRE` to be subset analogously to a base `data.frame` by specifying the dimension names of the "rows" or "columns" of the object. As a result the `[` method exploits the table-like behaviours of the object. In addition to `data.frame` like subsets, two additional mechanism for sub-setting have been implemented. Firstly, pseudo-`dimnames` can be specified using `glob` or `regex` patterns, which are matched against the pseudo-`dimnames` before returning the subset. Secondly, the `[` method allows use of `data.table` style subsets using expressions, with the caveat that any expression subset query need to be wrapped in the `.()` function to protect calls from early evaluation during S4-method dispatch. These protect expressions are then passed through to the `i` argument of the `rowData` or `colData` `data.table`s.
+Use of such pseudo-`dimnames` allows a `TRE` to be subset analogously to a base `data.frame` by specifying the dimension names of the "rows" or "columns" of the object. As a result the `[` method exploits the table-like behaviours of the object. In addition to `data.frame` like subsets, two additional mechanism for sub-setting have been implemented. Firstly, pseudo-`dimnames` can be specified using `glob` or `regex` patterns, which are matched against the pseudo-`dimnames` before returning the subset. Secondly, the `[` method allows use of `data.table` style subsets using expressions, with the caveat that any expression subset query needs to be wrapped in the `.()` function to protect calls from early evaluation during S4-method dispatch. These protect expressions are then passed through to the `i` argument of the `rowData` or `colData` `data.table`s.
 
-The `assays` slot of a `TRE` contains the measurements of interest in the object and posses list-like behaviors. You can access and assign an assay via the `$` and `[[` methods. However, table-like subsets on the object via `[` or `subset` do the necessary internal work to subset each item in the `assays` list as well.
+The `assays` slot of a `TRE` contains the measurements of interest in the object and possesses list-like behaviors. You can access and assign an assay via the `$` and `[[` methods. However, table-like subsets on the object via `[` or `subset` do the necessary internal work to subset each item in the `assays` list as well.
 
 ### Assay Index
 
@@ -61,7 +61,7 @@ if (any(...names() == "<secret_arg>") && isTRUE(...elt(which(...names() == "<sec
 To make comparisons between `TRE`s simpler, we will enforce a default column ordering. For each slot in a `TRE`:
 - key columns will come before identifier columns which will come before metadata columns
 - with each class of columns, row keys/identifiers will come before column keys/identifiers
-- metadata columns will be next, and sorted lexicographically within their respective dimension; this will ensure that the same `TRE` object is created even if the associated `DataMapper` has the slot maps specified in different orders
+- metadata columns will be next, and sorted lexicographically within their respective dimension; this will ensure that the same `TRE` object is created even if the associated `DataMapper` has the slot maps specified in different orders (NOT YET IMPLEMENTED!)
 - assay columns will remain in the order they were specified in the `assayIDs` in the constructor
 
 #### Re-index Algorithm
@@ -70,15 +70,24 @@ To make comparisons between `TRE`s simpler, we will enforce a default column ord
 2. Join with index on old `rowKey` and `colKey` and update by reference to the new keys, if the keys have changed.
 3. Delete the `.rowKey`, `.colKey` from `rowData` and `colData`, respectively.
 4. Sort `assayIndex` by `rowKey` and `colKey` (and therefore also by `rowIDs` and `colIDs`) and update `assayKey` into new columns prepended with ".".
-5. Check with `assayKey`s have changed and join with the `assayIndex` to update the key in each `assay` by reference.
-6. Delete the `.assayKey` columns from `assayIndex`.
+6. Check which `assayKey`s have changed and join with the `assayIndex` to update the key in each `assay` by reference.
+7. Delete the `.assayKey` columns from `assayIndex`.
 
 #### Subset Algorithms
 
 Introduction of the assay index to a `TRE` has implications for the way subset operations will work. This section will define the requisite operations to subset along different `TRE` dimensions.
+
+##### Potential Issues
+
+Due to a fix in #148, the subset method now has the potentially unintuitive behavior of dropping additional `rowKey` or `colKey` values which have no observations in any assay. This change was required to remove `rowKey` and `colKey` values from the assay index which didn't have at least one observation in an assay, which were breaking assay unit tests.
+
+**Questions:** 
+  * Should we throw a warning when additional keys get dropped?
+  * Is automatically dropping keys without assay observations desirable? Would it be worth updating the object design to remove this requirement?
 
 ##### `rowData`/`colData`
 
 Subsetting by one of the table-like dimensions
 
 ##### `assays`
+
