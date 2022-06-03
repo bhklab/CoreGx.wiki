@@ -91,3 +91,8 @@ Subsetting by one of the table-like dimensions
 
 ##### `assays`
 
+#### Aggregations
+
+A key feature of the `TRE` object is the ability to apply arbitrary R functions over the object. Since the assays in a `TRE` are `data.table`s, we already have a powerful aggregation engine available to us. However, since the `data.table` internal optimizations only parallelize simple mathematical/statistical functions such as `mean`, `sd`, etc. (see `data.table::gforce` for full list) operations like curve fitting would take an unreasonably long time if implemented with pure `data.table`. As a result, we have implemented the `aggregate2` method, which is equivalent to `data.table` aggregation with the option to parallelize computations using `BiocParallel`. This helper is then used inside the `aggregate,TreatmentResponseExperiment-method` to allow aggregations over the S4-class with the additional specification of an assay to summarize.
+
+An issue with aggregation which, to our knowledge, has not been solved in other S4-classes which implement this feature is invalidation of summarized values after a subset. For example, if we summarize over dose to compute an average dose and viability 
